@@ -1,0 +1,525 @@
+/*
+  =============================================
+  GUESS THE NUMBER - Stylesheet (style.css)
+  =============================================
+  This file controls how everything LOOKS:
+  colors, fonts, spacing, animations, etc.
+
+  We use CSS Variables (--custom-properties)
+  at the top so it's easy to change colors
+  across the whole file in one place.
+  =============================================
+*/
+
+
+/* ===== 1. DESIGN TOKENS (CSS Variables) ===========================
+   Think of these as named color swatches and sizes.
+   Change a value here → changes everywhere it's used.
+   ================================================================= */
+:root {
+  /* Color palette — warm cream & deep navy with a pop of orange */
+  --color-bg:        #0d0f1a;   /* dark navy page background        */
+  --color-card:      #151829;   /* slightly lighter card background  */
+  --color-border:    #252a45;   /* subtle border lines               */
+  --color-accent:    #ff6b35;   /* bright orange — main accent       */
+  --color-accent-2:  #4ecdc4;   /* teal — secondary accent           */
+  --color-low:       #e74c3c;   /* red for "Too High"                */
+  --color-high:      #3498db;   /* blue for "Too Low"                */
+  --color-win:       #2ecc71;   /* green for "Correct!"              */
+  --color-text:      #eef0f8;   /* main body text                    */
+  --color-muted:     #6b7399;   /* dimmer text for labels            */
+  --color-dot-on:    #ff6b35;   /* active attempt dot color          */
+  --color-dot-off:   #252a45;   /* used attempt dot color            */
+
+  /* Typography */
+  --font-display: 'Syne', sans-serif;
+  --font-mono:    'DM Mono', monospace;
+
+  /* Spacing scale */
+  --space-xs:  4px;
+  --space-sm:  8px;
+  --space-md:  16px;
+  --space-lg:  24px;
+  --space-xl:  40px;
+
+  /* Border radius */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+}
+
+
+/* ===== 2. RESET & BASE STYLES =====================================
+   Remove browser default spacing/sizing quirks.
+   ================================================================= */
+*, *::before, *::after {
+  box-sizing: border-box;   /* padding doesn't add to element width */
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  font-family: var(--font-mono);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;       /* vertically center the card */
+  justify-content: center;   /* horizontally center the card */
+  padding: var(--space-lg);
+  overflow-x: hidden;
+  position: relative;
+}
+
+
+/* ===== 3. BACKGROUND BLOBS ========================================
+   Decorative blurred color circles behind the card.
+   They use CSS blur + opacity for a soft glow effect.
+   ================================================================= */
+.bg-blob {
+  position: fixed;           /* stay in place as page scrolls */
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.15;
+  pointer-events: none;      /* won't block clicks */
+  z-index: 0;
+}
+
+.blob-1 {
+  width: 400px;
+  height: 400px;
+  background: var(--color-accent);
+  top: -100px;
+  left: -100px;
+  animation: blobFloat 8s ease-in-out infinite;
+}
+
+.blob-2 {
+  width: 300px;
+  height: 300px;
+  background: var(--color-accent-2);
+  bottom: -80px;
+  right: -80px;
+  animation: blobFloat 10s ease-in-out infinite reverse;
+}
+
+.blob-3 {
+  width: 200px;
+  height: 200px;
+  background: #9b59b6;
+  top: 50%;
+  left: 60%;
+  animation: blobFloat 12s ease-in-out infinite 2s;
+}
+
+/* Gentle floating animation for the blobs */
+@keyframes blobFloat {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50%       { transform: translateY(-20px) scale(1.05); }
+}
+
+
+/* ===== 4. GAME CARD ===============================================
+   The main white card container in the center.
+   ================================================================= */
+.card {
+  position: relative;
+  z-index: 1;                  /* sits above the blobs */
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+
+  /* Subtle shadow so it lifts off the background */
+  box-shadow:
+    0 0 0 1px rgba(255,107,53,0.08),
+    0 24px 60px rgba(0,0,0,0.5);
+
+  /* Card entrance animation when page loads */
+  animation: cardIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(30px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+
+/* ===== 5. CARD HEADER =============================================
+   Title section with the "1–100" tag and headings.
+   ================================================================= */
+.card-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+/* Small pill badge above the title */
+.tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-accent);
+  background: rgba(255, 107, 53, 0.1);
+  border: 1px solid rgba(255, 107, 53, 0.25);
+  border-radius: var(--radius-pill);
+  padding: 2px 12px;
+  width: fit-content;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Big bold display title */
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 2.75rem);  /* scales with screen width */
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--color-text);
+}
+
+/* The italic "Number" word in the title gets the accent color */
+.title em {
+  font-style: italic;
+  color: var(--color-accent);
+}
+
+.subtitle {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  line-height: 1.5;
+}
+
+.subtitle strong {
+  color: var(--color-text);
+}
+
+
+/* ===== 6. ATTEMPTS DOTS BAR =======================================
+   A row of 10 small dots showing remaining attempts.
+   Orange = attempt remaining, dark = attempt used.
+   ================================================================= */
+.attempts-bar {
+  display: flex;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+/* Individual attempt dot */
+.attempt-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-dot-on);
+  transition: all 0.3s ease;
+  /* Each dot gets a staggered reveal animation via inline style in JS */
+  animation: dotIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* "Used" class is added by JS when an attempt is consumed */
+.attempt-dot.used {
+  background: var(--color-dot-off);
+  transform: scale(0.7);
+}
+
+@keyframes dotIn {
+  from { opacity: 0; transform: scale(0); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+
+/* ===== 7. FEEDBACK BOX ============================================
+   Shows hints like "Too High!", "Too Low!", "Correct!".
+   Changes color via modifier classes added by JavaScript.
+   ================================================================= */
+.feedback {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-md) var(--space-lg);
+  transition: all 0.3s ease;
+  min-height: 64px;
+}
+
+/* The emoji icon */
+#feedbackIcon {
+  font-size: 1.5rem;
+  flex-shrink: 0;     /* won't shrink if text is long */
+  transition: transform 0.3s ease;
+}
+
+/* The hint text */
+#feedbackText {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* ---- Feedback Color States (added by JS) ---- */
+
+/* TOO HIGH — red tones */
+.feedback.state-high {
+  background: rgba(231, 76, 60, 0.1);
+  border-color: rgba(231, 76, 60, 0.4);
+}
+.feedback.state-high #feedbackText { color: var(--color-low); }
+
+/* TOO LOW — blue tones */
+.feedback.state-low {
+  background: rgba(52, 152, 219, 0.1);
+  border-color: rgba(52, 152, 219, 0.4);
+}
+.feedback.state-low #feedbackText { color: var(--color-high); }
+
+/* CORRECT — green tones */
+.feedback.state-win {
+  background: rgba(46, 204, 113, 0.12);
+  border-color: rgba(46, 204, 113, 0.5);
+}
+.feedback.state-win #feedbackText { color: var(--color-win); }
+
+/* GAME OVER — muted orange */
+.feedback.state-over {
+  background: rgba(255, 107, 53, 0.1);
+  border-color: rgba(255, 107, 53, 0.4);
+}
+.feedback.state-over #feedbackText { color: var(--color-accent); }
+
+/* Shake animation — plays on wrong guess */
+.feedback.shake {
+  animation: shake 0.4s ease;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%       { transform: translateX(-6px); }
+  40%       { transform: translateX(6px); }
+  60%       { transform: translateX(-4px); }
+  80%       { transform: translateX(4px); }
+}
+
+/* Bounce animation — plays on correct guess */
+.feedback.bounce {
+  animation: bounce 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes bounce {
+  0%        { transform: scale(1); }
+  30%       { transform: scale(1.04); }
+  60%       { transform: scale(0.97); }
+  100%      { transform: scale(1); }
+}
+
+
+/* ===== 8. INPUT GROUP =============================================
+   The number input field + Submit button side by side.
+   ================================================================= */
+.input-group {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+/* Number input field */
+.guess-input {
+  flex: 1;                      /* takes up remaining space */
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  color: var(--color-text);
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-md);
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  -moz-appearance: textfield; /* hide number spin arrows in Firefox */
+}
+
+/* Hide number spin arrows in Chrome/Safari */
+.guess-input::-webkit-outer-spin-button,
+.guess-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+
+/* Highlight border when user clicks into the field */
+.guess-input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.15);
+}
+
+/* When input or buttons are disabled, dim them */
+.guess-input:disabled,
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+
+/* ===== 9. BUTTONS =================================================
+   Two button styles: Primary (orange filled) and Ghost (outlined).
+   ================================================================= */
+.btn {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: var(--space-md) var(--space-lg);
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Press effect on any button */
+.btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Primary button — solid orange */
+.btn-primary {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  opacity: 0.88;
+  box-shadow: 0 4px 16px rgba(255, 107, 53, 0.4);
+}
+
+/* Ghost button — transparent with border */
+.btn-ghost {
+  background: transparent;
+  color: var(--color-muted);
+  border: 1px solid var(--color-border);
+  font-size: 0.85rem;
+  padding: var(--space-sm) var(--space-md);
+  align-self: center;    /* center it inside the flex column */
+}
+
+.btn-ghost:hover {not(:disabled) {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}}
+
+
+/* ===== 10. HISTORY SECTION ========================================
+   Shows all previous guesses as chips/badges.
+   ================================================================= */
+.history-section {
+  display: none;            /* hidden until at least one guess is made */
+}
+
+/* Show it once JS adds the "visible" class */
+.history-section.visible {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.history-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-muted);
+}
+
+/* Flex container for the chips */
+.history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+/* Individual guess chip */
+.guess-chip {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  transition: transform 0.2s ease;
+  animation: chipIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes chipIn {
+  from { opacity: 0; transform: scale(0.7) translateY(4px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Color variants for chips — set via JS */
+.guess-chip.chip-high {
+  background: rgba(231, 76, 60, 0.12);
+  border-color: rgba(231, 76, 60, 0.3);
+  color: var(--color-low);
+}
+
+.guess-chip.chip-low {
+  background: rgba(52, 152, 219, 0.12);
+  border-color: rgba(52, 152, 219, 0.3);
+  color: var(--color-high);
+}
+
+.guess-chip.chip-win {
+  background: rgba(46, 204, 113, 0.15);
+  border-color: rgba(46, 204, 113, 0.4);
+  color: var(--color-win);
+}
+
+
+/* ===== 11. CONFETTI PARTICLES =====================================
+   Small particles that fly out when the player wins.
+   Created and animated by JavaScript.
+   ================================================================= */
+.confetti {
+  position: fixed;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 100;
+  animation: confettiFall linear forwards;
+}
+
+@keyframes confettiFall {
+  0%   { opacity: 1; transform: translateY(0) rotate(0deg); }
+  100% { opacity: 0; transform: translateY(100vh) rotate(720deg); }
+}
+
+
+/* ===== 12. RESPONSIVE DESIGN =====================================
+   Adjustments for small screens (phones, tablets).
+   ================================================================= */
+@media (max-width: 480px) {
+  body {
+    padding: var(--space-md);
+    align-items: flex-start;   /* don't center vertically on small screens */
+    padding-top: var(--space-xl);
+  }
+
+  .card {
+    padding: var(--space-lg);
+    gap: var(--space-md);
+  }
+
+  .input-group {
+    flex-direction: column;    /* stack input and button vertically */
+  }
+
+  .btn-primary {
+    width: 100%;               /* full-width button on mobile */
+  }
+}
